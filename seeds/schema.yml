@@ -1,0 +1,52 @@
+version: 2
+
+# Testes nos dados brutos. Usam severity: warn para sinalizar os problemas de
+# qualidade intencionais da origem sem derrubar `dbt test`.
+seeds:
+  - name: clients
+    description: Cadastro bruto de clientes, como recebido da corretora.
+    columns:
+      - name: client_id
+        description: Identificador do cliente. Contém duplicidades na origem (C1 e C6).
+        data_tests:
+          - not_null
+          - unique:
+              config:
+                severity: warn
+      - name: name
+        description: Nome do cliente.
+      - name: city
+        description: Cidade do cliente. Há um registro sem cidade.
+      - name: state
+        description: Sigla da UF do cliente.
+      - name: created_at
+        description: Data de cadastro do cliente.
+
+  - name: transactions
+    description: Transações brutas de compra e venda, como recebidas da corretora.
+    columns:
+      - name: transaction_id
+        description: Identificador da transação.
+        data_tests:
+          - not_null
+          - unique
+      - name: client_id
+        description: Cliente da transação. Há uma transação sem cliente na origem.
+        data_tests:
+          - not_null:
+              config:
+                severity: warn
+      - name: asset_ticker
+        description: Código do ativo negociado.
+      - name: operation
+        description: Tipo da operação, BUY ou SELL.
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['BUY', 'SELL']
+      - name: quantity
+        description: Quantidade negociada. Há uma transação com quantidade negativa na origem.
+      - name: unit_price
+        description: Preço unitário em reais (R$).
+      - name: transaction_date
+        description: Data da transação.

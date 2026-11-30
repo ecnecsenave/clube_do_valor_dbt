@@ -1,0 +1,37 @@
+version: 2
+
+models:
+  - name: int_transactions
+    description: >
+      Transações enriquecidas com dados do cliente e valores financeiros.
+      Base para a tabela fato e para a posição por cliente/ativo.
+    columns:
+      - name: transaction_id
+        description: Identificador único da transação.
+        data_tests:
+          - not_null
+          - unique
+      - name: client_id
+        description: Identificador do cliente.
+        data_tests:
+          - not_null
+      - name: client_name
+        description: Nome do cliente (vindo de stg_clients).
+      - name: client_state
+        description: UF do cliente (vinda de stg_clients).
+      - name: asset_ticker
+        description: Código do ativo negociado.
+      - name: operation
+        description: Tipo da operação, BUY ou SELL.
+      - name: quantity
+        description: Quantidade negociada (sempre positiva).
+      - name: unit_price
+        description: Preço unitário em reais (R$).
+      - name: total_amount
+        description: Valor financeiro bruto da transação (quantity * unit_price), sempre positivo.
+      - name: signed_quantity
+        description: Quantidade com sinal da operação, positiva para BUY e negativa para SELL.
+      - name: signed_amount
+        description: Valor financeiro com sinal da operação, positivo para BUY e negativo para SELL.
+      - name: transaction_date
+        description: Data da transação.

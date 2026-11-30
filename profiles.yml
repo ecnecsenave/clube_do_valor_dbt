@@ -1,0 +1,9 @@
+# Perfil local (DuckDB): nenhum servidor ou credencial necessários.
+# O dbt procura este arquivo no diretório atual, então basta rodar os comandos na raiz do projeto.
+clube_do_valor:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: clube_do_valor.duckdb
+      threads: 1

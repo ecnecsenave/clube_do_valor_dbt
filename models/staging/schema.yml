@@ -1,0 +1,72 @@
+version: 2
+
+models:
+  - name: stg_clients
+    description: >
+      Cadastro de clientes limpo e tipado. Um registro por client_id
+      (duplicidades do seed são resolvidas mantendo o registro mais completo).
+    columns:
+      - name: client_id
+        description: Identificador único do cliente (ex. C1).
+        data_tests:
+          - not_null
+          - unique
+      - name: client_name
+        description: Nome completo do cliente, sem espaços extras.
+        data_tests:
+          - not_null
+      - name: city
+        description: Cidade do cliente. Pode ser nula se não informada na origem.
+      - name: state
+        description: Sigla da UF do cliente, em maiúsculas.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO']
+      - name: created_at
+        description: Data de cadastro do cliente.
+        data_tests:
+          - not_null
+
+  - name: stg_transactions
+    description: >
+      Transações de compra e venda de ativos, tipadas e sem registros inválidos
+      (sem cliente, quantidade/preço não positivos ou operação desconhecida).
+    columns:
+      - name: transaction_id
+        description: Identificador único da transação (ex. T001).
+        data_tests:
+          - not_null
+          - unique
+      - name: client_id
+        description: Cliente que realizou a transação. Referencia stg_clients.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_clients')
+                field: client_id
+      - name: asset_ticker
+        description: Código do ativo negociado na bolsa (ex. PETR4), em maiúsculas.
+        data_tests:
+          - not_null
+      - name: operation
+        description: Tipo da operação, BUY (compra) ou SELL (venda).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['BUY', 'SELL']
+      - name: quantity
+        description: Quantidade de ativos negociados. Sempre maior que zero.
+        data_tests:
+          - not_null
+      - name: unit_price
+        description: Preço unitário do ativo na transação, em reais (R$).
+        data_tests:
+          - not_null
+      - name: transaction_date
+        description: Data em que a transação ocorreu.
+        data_tests:
+          - not_null

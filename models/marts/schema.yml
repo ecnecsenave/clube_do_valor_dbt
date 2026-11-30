@@ -1,0 +1,114 @@
+version: 2
+
+models:
+  - name: fact_transactions
+    description: >
+      Tabela fato de transações (compras e vendas). Incremental, usando
+      transaction_date como chave de controle e transaction_id como unique_key.
+    columns:
+      - name: transaction_id
+        description: Identificador único da transação.
+        data_tests:
+          - not_null
+          - unique
+      - name: client_id
+        description: Cliente que realizou a transação. Referencia dim_clients.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_clients')
+                field: client_id
+      - name: asset_ticker
+        description: Código do ativo negociado (ex. PETR4).
+        data_tests:
+          - not_null
+      - name: operation
+        description: Tipo da operação, BUY (compra) ou SELL (venda).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['BUY', 'SELL']
+      - name: quantity
+        description: Quantidade negociada (sempre positiva).
+        data_tests:
+          - not_null
+      - name: unit_price
+        description: Preço unitário em reais (R$).
+        data_tests:
+          - not_null
+      - name: total_amount
+        description: Valor financeiro bruto da transação (quantity * unit_price).
+      - name: signed_quantity
+        description: Quantidade com sinal, positiva para BUY e negativa para SELL.
+      - name: signed_amount
+        description: Valor financeiro com sinal, positivo para BUY e negativo para SELL.
+      - name: transaction_date
+        description: Data da transação. Chave de controle da carga incremental.
+        data_tests:
+          - not_null
+
+  - name: dim_clients
+    description: Dimensão de clientes, com um resumo da atividade de negociação de cada um.
+    columns:
+      - name: client_id
+        description: Identificador único do cliente.
+        data_tests:
+          - not_null
+          - unique
+      - name: client_name
+        description: Nome completo do cliente.
+        data_tests:
+          - not_null
+      - name: city
+        description: Cidade do cliente (pode ser nula).
+      - name: state
+        description: Sigla da UF do cliente.
+        data_tests:
+          - not_null
+      - name: created_at
+        description: Data de cadastro do cliente.
+      - name: transaction_count
+        description: Número de transações do cliente em fact_transactions (0 se nunca negociou).
+      - name: first_transaction_date
+        description: Data da primeira transação do cliente. Nula se nunca negociou.
+      - name: last_transaction_date
+        description: Data da última transação do cliente. Nula se nunca negociou.
+
+  - name: mart_client_portfolio
+    description: >
+      Posição líquida atual por cliente e ativo (BUY - SELL), em quantidade e valor
+      financeiro. Inclui posições negativas, que são sinalizadas por teste singular.
+    columns:
+      - name: position_id
+        description: Chave da posição, formada por client_id e asset_ticker (ex. C1-PETR4).
+        data_tests:
+          - not_null
+          - unique
+      - name: client_id
+        description: Identificador do cliente. Referencia dim_clients.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_clients')
+                field: client_id
+      - name: asset_ticker
+        description: Código do ativo (ex. PETR4).
+        data_tests:
+          - not_null
+      - name: total_bought_quantity
+        description: Soma das quantidades compradas (BUY).
+      - name: total_sold_quantity
+        description: Soma das quantidades vendidas (SELL).
+      - name: net_quantity
+        description: Posição líquida em quantidade (compras - vendas). Negativa indica venda maior que compra.
+      - name: net_amount
+        description: >
+          Posição líquida em valor financeiro (valor das compras - valor das vendas), em R$.
+          É o fluxo de caixa líquido investido, não o custo médio nem o valor de mercado.
+      - name: transaction_count
+        description: Número de transações que compõem a posição.
+      - name: last_transaction_date
+        description: Data da última transação do cliente nesse ativo.
